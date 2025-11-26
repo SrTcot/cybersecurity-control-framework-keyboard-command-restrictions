@@ -1,0 +1,2 @@
+# cybersecurity-control-framework-keyboard-command-restrictions
+This repository provides a comprehensive security control framework designed to prevent unauthorized or malicious use of high-risk keyboard commands within corporate environments. These controls help minimize insider threats, reduce operational sabotage, and prevent unauthorized system access or data exfiltration by internal personnel.
