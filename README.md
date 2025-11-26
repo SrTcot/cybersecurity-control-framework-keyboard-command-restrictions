@@ -1,330 +1,270 @@
-Cybersecurity Control Framework – Keyboard Command Restrictions
+🛡️ Keyboard Command Restriction System (KCRS)
 
-Overview
+Advanced Endpoint Control for Preventing Insider Threats
 
-This repository provides a comprehensive security control framework designed to prevent unauthorized or malicious use of high-risk keyboard commands within corporate environments. These controls help minimize insider threats, reduce operational sabotage, and prevent unauthorized system access or data exfiltration by internal personnel.
 
-The framework includes technical safeguards, monitoring scripts, endpoint protection policies, and architectural recommendations for blocking or auditing dangerous keyboard inputs, such as destructive OS commands, privilege-escalation shortcuts, and unauthorized terminal access.
 
-This project is intended for cybersecurity teams, security engineers, SOC analysts, IT administrators, and compliance officers responsible for maintaining the integrity and resilience of corporate systems.
+📌 Overview
 
+The Keyboard Command Restriction System (KCRS) is a security control designed to prevent malicious or unauthorized employees from executing dangerous keyboard shortcuts on corporate endpoints.
 
+By intercepting sensitive combinations, KCRS helps protect systems from:
 
+Unauthorized terminal access
 
-Objectives
+Privilege escalation attempts
 
-Implement proactive controls to block malicious or unauthorized keyboard commands.
+Forced shutdowns or sabotage
 
-Protect critical systems from insider threats and intentional misuse.
+Attempts to bypass monitoring tools
 
-Ensure compliance with organizational security policies and industry regulations.
+Execution of hidden system commands
 
-Provide a standardized, auditable framework for endpoint command restriction.
 
-Improve detection and response capabilities against suspicious command activity.
+KCRS supports Windows, Linux, and macOS.
 
 
 
 
-Threat Model
+🎯 Purpose
 
-This framework focuses on preventing:
+Modern insider threats can exploit keyboard shortcuts to:
 
-1. Malicious Employees
+Access administrative panels
 
-Attempting to destroy data (e.g., rm -rf /, formatting disks).
+Disable monitoring tools
 
-Escalating privileges (e.g., sudo su, powershell -nop -w hidden).
+Elevate privileges
 
-Running reverse shells or payloads.
+Exfiltrate data
 
-Disabling security tools.
+Interfere with operational continuity
 
 
-2. Negligent or Non-Technical Employees
+KCRS reduces this attack surface by monitoring, detecting, and blocking specific key combinations in real time.
 
-Accidentally executing harmful system commands.
 
-Triggering unauthorized macros or scripts.
 
 
-3. Contractors or Temporary Staff
+🚀 Key Features
 
-Accessing restricted internal tools.
+🔒 Real-time shortcut interception
 
-Bypassing policy controls using keyboard shortcuts.
+🖥️ Cross-platform support (Win / Linux / macOS)
 
+📊 Logging & SIEM integration
 
+⚙️ Configurable policies via JSON/YAML
 
+🔐 OS hardening compatibility
 
-Scope of Protections
+🧩 Modular architecture
 
-🔐 Operating Systems Supported
+🔁 Fail-safe and redundant blocking
 
-Windows 10/11 Enterprise
 
-Windows Server 2016+
 
-Linux (Ubuntu, Debian, CentOS, RHEL)
 
-macOS (via MDM integration)
 
+🧭 Use Cases
 
-🔧 Controls Covered
+Environment	Benefit
 
-High-risk command blocking
+Banking / Financial Sector	Blocks internal fraud and privilege misuse
+SOC-Controlled Endpoints	Ensures analyst environment integrity
+Government / Critical Infrastructure	Prevents sabotage actions
+Call Centers	Limits access to system internals
+Data-Sensitive Workstations	Supports compliance with ISO, NIST, PCI
 
-Keystroke filtering
 
-Script execution prevention
 
-Terminal/PowerShell restrictions
 
-Privilege escalation lockdown
+🛠️ Architecture
 
-USB keyboard injection defense
+flowchart TD
+    A[User Keyboard Input] --> B[Low-Level Hooks]
+    B --> C[Policy Engine]
+    C -->|Blocked| D[Shortcut Prevented]
+    C -->|Allowed| E[System Accepts Input]
+    D --> F[Logging / SIEM Forwarding]
 
-Application allowlisting
 
-Real-time monitoring and alerting
 
-
-
-
-Technical Controls Implemented
-
-1. Endpoint Keyboard Command Filtering
-
-Blocks or restricts specific keystrokes such as:
-
-Ctrl + Alt + T (open terminal)
-
-Windows + R (run prompt)
-
-Ctrl + Shift + Esc (task manager – optional)
-
-Alt + F2 (command runner on Linux)
-
-F12 (developer tools)
-
-
-Filtering can be implemented using:
-
-Windows Group Policy (GPO)
-
-Keyboard Input Hooks (Python / C#)
-
-Linux X11/Wayland keyfilter services
-
-MDM configuration profiles (macOS)
-
-
-
-
-2. Script Execution Blockers
+⛔ Restricted Key Combinations
 
 Windows
 
-Disable PowerShell v2
+Ctrl + Shift + Esc — Task Manager
 
-Block powershell.exe unless signed
+Win + R — Run Dialog
 
-Constrain Mode
+Win + X — Power Tools
 
-AppLocker or WDAC policies
+Ctrl + Alt + Del — Security Options
 
-Disable CMD for non-admin users
+Alt + F4 — Force Close
 
 
 Linux
 
-Restrict /bin/bash, /usr/bin/sh
+Ctrl + Alt + T — Terminal
 
-Disable root login
+Ctrl + Alt + F1–F7 — TTY Access
 
-Shell wrappers for auditing
+Alt + F2 — Command Launcher
 
 
+macOS
 
+Cmd + Space — Spotlight → Terminal
 
-3. Malicious Command Detection Engine
+Cmd + Option + Escape — Force Quit
 
-This repository includes sample Python scripts that:
+Cmd + Shift + G — Go to Folder
 
-Monitor keyboard input patterns
 
-Detect known malicious command signatures
 
-Trigger alerts for suspicious activity
 
-Log events to SIEM/SOC tools
+📦 Installation
 
+Windows
 
+pip install keyboard pywin32
 
+Linux
 
-4. USB Attack Surface Controls
+sudo pip install keyboard pynput
 
-Prevents attacks from BadUSB, Rubber Ducky, Flipper Zero, etc.:
+macOS
 
-USB HID allowlisting
+pip install pynput
 
-Policy-based device control
 
-Monitoring for abnormal keystroke frequency
 
+🧪 Example Python Implementation
 
+from pynput import keyboard
+import json
 
+with open("blocked_keys.json") as f:
+    BLOCKED = json.load(f)["blocked"]
 
-5. Logging & SOC Integration
+current_keys = set()
 
-All events can be forwarded to:
+def on_press(key):
+    try:
+        current_keys.add(key.char)
+    except:
+        current_keys.add(str(key))
 
-SIEM (Splunk, QRadar, ELK)
+    combo = "+".join(sorted(list(current_keys)))
 
-Syslog servers
+    if combo in BLOCKED:
+        print(f"[BLOCKED] Attempted: {combo}")
+        return False  # Block shortcut
 
-SOC dashboards
+def on_release(key):
+    try:
+        current_keys.remove(key.char)
+    except:
+        current_keys.discard(str(key))
 
-Cloud monitoring tools
+listener = keyboard.Listener(
+    on_press=on_press,
+    on_release=on_release
+)
 
+listener.start()
+listener.join()
 
+blocked_keys.json Example
 
+{
+  "blocked": [
+    "Key.alt+Key.f4",
+    "Key.cmd+Key.space",
+    "Key.ctrl+Key.shift+Key.esc",
+    "Key.ctrl+Key.alt+Key.t"
+  ]
+}
 
-Architecture
 
-/src
-   keyboard_filter/
-       windows/
-       linux/
-       macos/
-   detection_engine/
-   usb_protection/
-   scripts/
 
- /docs
-   controls-policy.md
-   keyboard-block-matrix.md
-   windows-gpo-guide.md
-   linux-hardening.md
-   soc-alert-mapping.md
+🛡️ Security Framework Alignment
 
- /config
-   app_locker/
-   wdac/
-   udev-rules/
-   mdm-profiles/
+Framework	Control Alignment
 
-README.md
+ISO 27001	A.9, A.12 — Access & Operations Security
+NIST 800-53	AC-6, CM-6, SI-4
+PCI-DSS	Section 7 — Access Control
+SOX	Access restrictions & change management
+Colombia (SARO / SARC / SIC)	Operational risk mitigation & personal data protection
 
 
+> Note: This control is aligned with Colombian financial regulations including:
 
-Policy Framework
+Circular Básica Jurídica (Superintendencia Financiera)
 
-Keyboard Command Blocking Policy
+Circular Externa 007 de 2018
 
-Defines restricted combinations
+Ley 1581 de 2012 — Habeas Data
 
-Defines allowed administrative exceptions
+Decreto 1377 de 2013 — Protección de Datos
 
-Includes request/approval workflow
 
 
-Monitoring Policy
 
-Describes alert rules and triggers
+📡 SIEM Integration Example
 
-Establishes behavior thresholds
+logger -p auth.warning "KCRS Blocked shortcut: Ctrl+Alt+T"
 
-Maps event IDs to SOC procedures
+Supports forwarding to:
 
+Splunk
 
-Incident Response Procedures
+QRadar
 
-Triage suspicious keystroke activations
+Microsoft Sentinel
 
-Validation checklist for insider threat events
+ELK / OpenSearch
 
-Escalation matrix
 
 
 
+⚠️ Limitations
 
-Legal & Compliance Considerations
+User-space hook injection can be bypassed by kernel-level malware
 
-These controls support compliance for:
+High-security environments should use kernel drivers
 
-ISO 27001
+Not a replacement for EDR, IAM, or network monitoring
 
-NIST SP 800-53
+Must be part of a layered security model
 
-CIS Controls v8
 
-SOC 2 Trust Principles
 
-Internal corporate regulations
 
-Insider Threat Programs (ITP)
+🗺️ Roadmap
 
+Kernel-level interception
 
+EDR-native integration
 
+Central management dashboard
 
-Deployment Requirements
+Machine-learning anomaly detection
 
-Administrator privileges required
+Integration with Windows GPO templates
 
-Endpoint agent installation (optional)
 
-SIEM/SOC integration (recommended)
 
-Existing identity governance system (IAM/AD)
 
+🤝 Contributing
 
+Pull requests are welcome — please open an issue first to discuss major changes.
 
 
-How to Use This Repository
 
-1. Review the /docs folder for the conceptual model.
+📄 License
 
-
-2. Select the OS folder in /src/keyboard_filter/.
-
-
-3. Deploy blocklists using:
-
-Windows GPO
-
-Linux udev/X11 rules
-
-macOS mobile profiles
-
-
-
-4. Deploy detection scripts if real-time monitoring is needed.
-
-
-5. Forward logs to your SOC/SIEM.
-
-
-6. Validate controls in accordance with the checklist in /docs.
-
-
-
-
-Contributions
-
-We welcome contributions that follow:
-
-Secure coding standards
-
-OS-specific best practices
-
-Documented justification for new blocked commands
-
-Testing validation for all proposals
-
-
-
-
-License
-
-MIT License.
+MIT License © 2025
